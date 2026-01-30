@@ -3,25 +3,62 @@
 # 仅抓取用户弹幕，不包括入场提醒、礼物赠送等。
 
 import asyncio
+import configparser
+import os
+from pathlib import Path
 import danmaku
 
 
-async def printer(q):
+async def printer(q, room_name):
     while True:
         m = await q.get()
         if m['msg_type'] == 'danmaku':
-            print(f'{m["name"]}：{m["content"]}')
+            print(f'[{room_name}] {m["name"]}：{m["content"]}')
 
 
-async def main(url):
+async def run_room(room_name, url):
     q = asyncio.Queue()
     dmc = danmaku.DanmakuClient(url, q)
-    asyncio.create_task(printer(q))
+    asyncio.create_task(printer(q, room_name))
     await dmc.start()
 
 
-a = input('请输入直播间地址：\n')
-asyncio.run(main(a))
+async def main():
+    config_file = Path(__file__).parent / 'config.ini'
+
+    if not config_file.exists():
+        print(f"错误：配置文件 {config_file} 不存在")
+        print("\n请创建 config.ini 文件，格式如下：")
+        print("""
+[rooms]
+room1 = https://www.douyu.com/85894
+room2 = https://live.bilibili.com/70155
+room3 = https://live.kuaishou.com/u/jjworld126
+        """)
+        return
+
+    config = configparser.ConfigParser()
+    config.read(config_file, encoding='utf-8')
+
+    if 'rooms' not in config:
+        print("错误：配置文件中缺少 [rooms] 节点")
+        return
+
+    tasks = []
+    for room_name, url in config['rooms'].items():
+        if url.strip():
+            print(f'开始监听房间：{room_name} - {url}')
+            tasks.append(run_room(room_name, url.strip()))
+
+    if tasks:
+        print(f'\n共启动 {len(tasks)} 个直播间监听任务\n')
+        await asyncio.gather(*tasks)
+    else:
+        print("错误：配置文件中没有有效的房间配置")
+
+
+if __name__ == '__main__':
+    asyncio.run(main())
 
 # 虎牙直播：https://www.huya.com/11352915
 # 斗鱼直播：https://www.douyu.com/85894
