@@ -4,6 +4,7 @@ import re
 import json
 import time
 import random
+from .utils import logger
 
 
 class KuaiShou:
@@ -27,12 +28,14 @@ class KuaiShou:
         headers = {
             'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 11_0 like Mac OS X) AppleWebKit/604.1.38 (KHTML, '
                           'like Gecko) Version/11.0 Mobile/15A372 Safari/604.1',
-            'Cookie': 'did=web_d563dca728d28b00336877723e0359ed'}  # 请求失败则更换cookie中的did字段
+            'Cookie': 'did=web_c1b4a246213f2dd8f4fa00442b70091e'}  # 请求失败则更换cookie中的did字段
         async with aiohttp.ClientSession() as session:
             async with session.get(url, headers=headers) as resp:
                 res = await resp.text()
+                logger.info(f'res is {res}')
 
         wsfeedinfo = re.search(r'wsFeedInfo":(.*),"liveExist', res)
+        logger.info(f'wsfeedinfo is {wsfeedinfo}')
         if wsfeedinfo:
             wsfeedinfo = json.loads(wsfeedinfo.group(1))
         else:
